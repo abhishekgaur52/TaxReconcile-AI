@@ -1,0 +1,13 @@
+{
+  "liveServer.settings.ignoreFiles": [
+    ".vscode/**",
+    "backend/**",
+    "sample_data/**",
+    "**/*.xlsx",
+    "**/*.json",
+    "**/*.joblib",
+    "**/*.jsonl",
+    "**/*.py"
+  ],
+  "liveServer.settings.port": 5501
+}

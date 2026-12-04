@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaxReconcile AI</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <script>
+        // Apply saved theme before first paint (avoids a flash of the wrong theme)
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem("tr-theme"); } catch (e) {}
+            if (!t) t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", t);
+        })();
+    </script>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- SheetJS: Read Excel/CSV files in browser -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+
+<body>
+
+    <!-- ==========================================
+         HEADER
+    =========================================== -->
+    <header class="top">
+        <a class="brand" href="#" aria-label="TaxReconcile AI">
+            <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+                <rect x="2" y="4" width="12" height="24" rx="2" class="mk-a"/>
+                <rect x="18" y="4" width="12" height="24" rx="2" class="mk-b"/>
+                <path d="M6 16.5l3 3 5-6.5" class="mk-tick"/>
+            </svg>
+            <span>TaxReconcile AI</span>
+        </a>
+
+        <div class="top-right">
+            <button class="theme" id="themeToggle" type="button" aria-label="Switch between light and dark theme">
+                <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor"/></svg>
+                <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- ==========================================
+             FILE UPLOAD
+        =========================================== -->
+        <section class="intake" aria-labelledby="title">
+
+            <h1 id="title">TaxReconcile AI</h1>
+
+            <p class="lede">
+                Upload your government AIS / TIS data and your own bank, broker and income
+                records.
+            </p>
+
+            <div class="spread" id="spread">
+
+                <!-- GOVERNMENT -->
+                <label class="page gov" id="zoneGov" for="governmentFile">
+                    <input type="file" id="governmentFile" accept=".csv,.xlsx,.xls,.json,.pdf">
+                    <span class="page-tag">GOV</span>
+                    <span class="page-title">Government file</span>
+                    <span class="page-hint">AIS / TIS / Government tax data</span>
+                    <span class="page-body" id="govBody">
+                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span id="governmentFileName" class="file-name">No file selected</span>
+                    </span>
+                </label>
+
+                <div class="gutter" id="gutter" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 9h14M5 15h14" class="eq"/><path d="M6 12.5l4 4 8-9" class="tick"/></svg>
+                </div>
+
+                <!-- USER -->
+                <label class="page usr" id="zoneUser" for="userFile">
+                    <input type="file" id="userFile" accept=".csv,.xlsx,.xls,.json,.pdf">
+                    <span class="page-tag">USER</span>
+                    <span class="page-title">User file</span>
+                    <span class="page-hint">Broker / Bank / Income records</span>
+                    <span class="page-body" id="userBody">
+                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span id="userFileName" class="file-name">No file selected</span>
+                    </span>
+                </label>
+
+            </div>
+
+            <div class="controls">
+                <button type="button" id="reconcileButton" class="primary">
+                    Start Reconciliation
+                </button>
+                <span class="hint-inline">CSV, Excel, JSON or PDF · drag &amp; drop supported</span>
+            </div>
+
+            <div id="loading" class="loading hidden" role="status" aria-live="polite">
+                <span class="spinner" aria-hidden="true"></span> Processing files...
+            </div>
+
+            <div id="errorMessage" class="error hidden" role="alert"></div>
+
+        </section>
+
+
+        <!-- ==========================================
+             RESULTS
+        =========================================== -->
+        <section id="resultsSection" class="results hidden" aria-labelledby="verdict">
+
+            <div class="verdict">
+                <div>
+                    <h2 id="verdict">Reconciliation Results</h2>
+                    <p class="verdict-sub" id="verdictSub">&nbsp;</p>
+                </div>
+
+                <div class="exports" aria-label="Downloads">
+                    <button type="button" id="downloadButton" class="primary">Download Correction Excel</button>
+                    <button type="button" id="downloadReconciledButton" class="ghost">Download Reconciled Dataset</button>
+                    <button type="button" id="downloadDisputeButton" class="ghost">Download File (JSON)</button>
+                    <button type="button" id="downloadDisputeExcelButton" class="ghost">Dispute File (Excel)</button>
+                </div>
+            </div>
+
+            <div id="warningsContainer" class="warning hidden"></div>
+
+            <!-- Compared files -->
+            <div class="compared">
+                <div class="compared-file gov">
+                    <span class="compared-tag">GOV</span>
+                    <div>
+                        <span class="file-type">Government file</span>
+                        <strong id="comparedGovernmentFile">-</strong>
+                    </div>
+                </div>
+                <div class="compared-arrow" aria-hidden="true">⇄</div>
+                <div class="compared-file usr">
+                    <span class="compared-tag">USER</span>
+                    <div>
+                        <span class="file-type">User file</span>
+                        <strong id="comparedUserFile">-</strong>
+                    </div>
+                </div>
+                <span class="complete-badge">COMPARISON COMPLETE</span>
+            </div>
+
+            <!-- Score + readiness -->
+            <div class="score-row">
+                <div class="score-card">
+                    <div>
+                        <h3>Reconciliation Score</h3>
+                        <p>Overall matching accuracy</p>
+                    </div>
+                    <div id="reconciliationScore" class="score">0%</div>
+                </div>
+
+                <div class="score-card">
+                    <div>
+                        <h3>Filing Readiness</h3>
+                        <p id="alertRisk">Discrepancy alert risk: -</p>
+                    </div>
+                    <div id="filingReadiness" class="score score-text">-</div>
+                </div>
+            </div>
+
+            <!-- Status bar -->
+            <div class="tieout">
+                <p class="tieout-title" id="tieTitle">Breakdown of entries</p>
+                <div class="bar" id="bar" role="img" aria-label="Breakdown of entries by status"></div>
+                <ul class="legend" id="legend"></ul>
+            </div>
+
+            <!-- Summary figures -->
+            <dl class="figures">
+                <div><dt>Government Records</dt><dd id="governmentRecords">0</dd></div>
+                <div><dt>User Records</dt><dd id="userRecords">0</dd></div>
+                <div><dt>Matched</dt><dd id="matched">0</dd></div>
+                <div><dt>Mismatched</dt><dd id="mismatched">0</dd></div>
+                <div><dt>Missing in User</dt><dd id="missingInUser">0</dd></div>
+                <div><dt>Missing in Government</dt><dd id="missingInGovernment">0</dd></div>
+                <div><dt>Total Anomalies</dt><dd id="totalAnomalies">0</dd></div>
+                <div><dt>ML Anomalies</dt><dd id="mlAnomalies">0</dd></div>
+                <div><dt>Date Mismatches</dt><dd id="dateMismatches">0</dd></div>
+                <div><dt>TDS Issues</dt><dd id="tdsIssues">0</dd></div>
+                <div><dt>Double-Counted Income</dt><dd id="doubleCounted">0</dd></div>
+                <div><dt>Disputes to File</dt><dd id="disputeCount">0</dd></div>
+            </dl>
+
+            <!-- Tabs -->
+            <div class="tabs" role="tablist" aria-label="Result sections">
+                <button type="button" role="tab" id="tab-files" data-tab="files" aria-selected="false" aria-controls="panel-files" tabindex="-1">Uploaded Data</button>
+                <button type="button" role="tab" id="tab-details" data-tab="details" aria-selected="true" aria-controls="panel-details">Details <span class="count" id="reconciliationCount">0</span></button>
+                <button type="button" role="tab" id="tab-anomalies" data-tab="anomalies" aria-selected="false" aria-controls="panel-anomalies" tabindex="-1">Anomalies <span class="count" id="anomalyCount">0</span></button>
+                <button type="button" role="tab" id="tab-corrections" data-tab="corrections" aria-selected="false" aria-controls="panel-corrections" tabindex="-1">Corrections <span class="count" id="correctionCount">0</span></button>
+                <button type="button" role="tab" id="tab-findings" data-tab="findings" aria-selected="false" aria-controls="panel-findings" tabindex="-1">Tax Findings <span class="count" id="findingCount">0</span></button>
+                <button type="button" role="tab" id="tab-disputes" data-tab="disputes" aria-selected="false" aria-controls="panel-disputes" tabindex="-1">Disputes <span class="count" id="disputeItemCount">0</span></button>
+                <button type="button" role="tab" id="tab-dataset" data-tab="dataset" aria-selected="false" aria-controls="panel-dataset" tabindex="-1">Reconciled Dataset <span class="count" id="reconciledCount">0</span></button>
+            </div>
+
+            <!-- DETAILS -->
+            <div id="panel-details" role="tabpanel" aria-labelledby="tab-details">
+                <p class="panel-sub">Government records compared against user records</p>
+                <div class="tablewrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Government Name</th>
+                                <th>User Name</th>
+                                <th>Government Amount</th>
+                                <th>User Amount</th>
+                                <th>Type</th>
+                                <th>Score</th>
+                                <th>Status</th>
+                                <th>Issues</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ANOMALIES -->
+            <div id="panel-anomalies" role="tabpanel" aria-labelledby="tab-anomalies" hidden>
+                <h3 class="ds-h first">Rule-based anomalies</h3>
+                <p class="panel-sub">Rule-based reconciliation anomalies</p>
+                <div id="anomaliesContainer">No anomalies detected.</div>
+
+                <h3 class="ds-h">ML anomaly detection <span class="count" id="mlAnomalyCount">0</span></h3>
+                <p class="panel-sub">Machine learning based anomaly detection</p>
+                <div id="mlAnomaliesContainer">No ML anomalies detected.</div>
+            </div>
+
+            <!-- CORRECTIONS -->
+            <div id="panel-corrections" role="tabpanel" aria-labelledby="tab-corrections" hidden>
+                <p class="panel-sub">Suggested actions based on reconciliation</p>
+                <div id="correctionsContainer">No corrections required.</div>
+            </div>
+
+            <!-- TAX FINDINGS -->
+            <div id="panel-findings" role="tabpanel" aria-labelledby="tab-findings" hidden>
+                <p class="panel-sub">Variances, TDS credits, double-counted income, duplicates and date issues</p>
+                <div id="findingsContainer">No findings.</div>
+            </div>
+
+            <!-- DISPUTES -->
+            <div id="panel-disputes" role="tabpanel" aria-labelledby="tab-disputes" hidden>
+                <p class="panel-sub">Errors to dispute in government records, and actions for the taxpayer</p>
+                <div id="disputesContainer">No disputes.</div>
+            </div>
+
+            <!-- RECONCILED DATASET -->
+            <div id="panel-dataset" role="tabpanel" aria-labelledby="tab-dataset" hidden>
+                <p id="reconciledSummary" class="panel-sub">Validated records ready for the return</p>
+                <div class="tablewrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Reconciled Amount</th>
+                                <th>Basis</th>
+                                <th>TDS Credit</th>
+                                <th>Schedule (indicative)</th>
+                                <th>Filing Ready</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reconciledTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- UPLOADED DATA -->
+            <div id="panel-files" role="tabpanel" aria-labelledby="tab-files" hidden>
+                <p class="panel-sub">Actual records from the files being compared</p>
+
+                <div class="data-section">
+                    <div class="data-section-header">
+                        <div>
+                            <h3 class="ds-h first">Government file</h3>
+                            <span id="governmentDataFileName" class="data-file-name">-</span>
+                        </div>
+                        <span id="governmentDataCount" class="record-count">0 records</span>
+                    </div>
+                    <div class="tablewrap">
+                        <table>
+                            <thead id="governmentDataHead"></thead>
+                            <tbody id="governmentDataBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="data-section">
+                    <div class="data-section-header">
+                        <div>
+                            <h3 class="ds-h">User file</h3>
+                            <span id="userDataFileName" class="data-file-name">-</span>
+                        </div>
+                        <span id="userDataCount" class="record-count">0 records</span>
+                    </div>
+                    <div class="tablewrap">
+                        <table>
+                            <thead id="userDataHead"></thead>
+                            <tbody id="userDataBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>

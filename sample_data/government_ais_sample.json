@@ -1,0 +1,103 @@
+{
+  "ais": {
+    "year": "2024-25",
+    "sections": {
+      "salary": [
+        {
+          "deductor": {
+            "name": "Infosys Ltd"
+          },
+          "date": "01-04-2024",
+          "amount": "₹1,00,000",
+          "tds": 10000
+        }
+      ],
+      "interest": [
+        {
+          "deductor": {
+            "name": "SBI Bank"
+          },
+          "date": "01-05-2024",
+          "amount": "12000",
+          "tds": 1200
+        },
+        {
+          "deductor": {
+            "name": "Wipro Ltd"
+          },
+          "date": "01-08-2024",
+          "amount": "12000",
+          "tds": 0
+        },
+        {
+          "deductor": {
+            "name": "TCS Ltd"
+          },
+          "date": "01-10-2024",
+          "amount": "50000",
+          "tds": 0
+        },
+        {
+          "deductor": {
+            "name": "Acme Finance"
+          },
+          "date": "01-10-2024",
+          "amount": "3000",
+          "tds": 300
+        },
+        {
+          "deductor": {
+            "name": "ICICI Bank"
+          },
+          "date": "01-11-2024",
+          "amount": "8000",
+          "tds": 0
+        }
+      ],
+      "dividend": [
+        {
+          "deductor": {
+            "name": "HDFC Bank"
+          },
+          "date": "01-06-2024",
+          "amount": "25000",
+          "tds": 0
+        },
+        {
+          "deductor": {
+            "name": "ITC Ltd"
+          },
+          "date": "01-09-2024",
+          "amount": "7000",
+          "tds": 0
+        },
+        {
+          "deductor": {
+            "name": "ITC Ltd"
+          },
+          "date": "01-09-2024",
+          "amount": "7000",
+          "tds": 0
+        }
+      ],
+      "sale_of_shares": [
+        {
+          "deductor": {
+            "name": "Reliance Industries"
+          },
+          "date": "01-07-2024",
+          "amount": "900000",
+          "tds": 0
+        },
+        {
+          "deductor": {
+            "name": "Zerodha Broking"
+          },
+          "date": "10-09-2024",
+          "amount": "50000",
+          "tds": 0
+        }
+      ]
+    }
+  }
+}

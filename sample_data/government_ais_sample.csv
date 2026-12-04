@@ -1,0 +1,12 @@
+Information Source,Transaction Date,Amount Paid/Credited,Information Category,TDS Deducted
+Infosys Ltd,01-04-2024,"₹1,00,000",Salary,10000
+SBI Bank,01-05-2024,12000,Interest,1200
+HDFC Bank,01-06-2024,25000,Dividend,0
+Reliance Industries,01-07-2024,900000,Sale of Shares,0
+Wipro Ltd,01-08-2024,12000,Interest,0
+ITC Ltd,01-09-2024,7000,Dividend,0
+ITC Ltd,01-09-2024,7000,Dividend,0
+Zerodha Broking,10-09-2024,50000,Sale of Shares,0
+TCS Ltd,01-10-2024,50000,Interest,0
+Acme Finance,01-10-2024,3000,Interest,300
+ICICI Bank,01-11-2024,8000,Interest,0
